@@ -11,11 +11,20 @@
 #include "led.h"
 #include "utcOffset.h"
 
-void Controller::index() {
-  String content = Gui::index();
+// An empty part would end the response too early.
+static void sendPart(const String& part) {
+  if(part.length() > 0) {
+    HttpServer::web.sendContent(part);
+  }
+}
 
+void Controller::index() {
   HttpServer::web.sendHeader("Location", "http://" + HttpServer::ip);
-  HttpServer::web.send(200, "text/html", content);
+  HttpServer::web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  HttpServer::web.send(200, "text/html", "");
+  Gui::index(sendPart);
+  // The empty part ends the response.
+  HttpServer::web.sendContent("");
 }
 
 void Controller::saveColor() {
@@ -30,12 +39,18 @@ void Controller::saveColor() {
   Config::brightness =
     (doc["brightness"].as<double>() > Led::getMaxBrightnessPercnt()) ? Led::getMaxBrightnessPercnt() : doc["brightness"].as<double>();
 
+  // Missing if the page was opened before the update.
+  if(!doc["brightness_bg"].isNull()) {
+    Config::brightness_bg = constrain(doc["brightness_bg"].as<double>(), 0.0, 1.0);
+  }
+
   Config::healthcheck = doc["healthcheck"].as<int>() == 1;
 
   Config::save();
   Grid::setTime(Time::hour, Time::minute);
 
-  HttpServer::web.send(200, "text/html", "");
+  // Shown below the brightness settings.
+  HttpServer::web.send(200, "text/plain; charset=utf-8", Gui::powerHint());
 }
 
 void Controller::saveTime() {

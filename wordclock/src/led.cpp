@@ -41,7 +41,7 @@ double Led::getMaxBrightnessPercnt() {
   const int max_consumption = getMaxNumberIlluminatedLeds() * CONSUMPTION_PER_LED;
   const double brightness_percnt = (Config::power_supply - CONSUMPTION_D1_MINI) / (double) max_consumption;
 
-  return (brightness_percnt >= 1.0) ? 1.0 : brightness_percnt;
+  return constrain(brightness_percnt, 0.0, 1.0);
 }
 
 int Led::getMaxNumberIlluminatedLeds() {
@@ -51,6 +51,44 @@ int Led::getMaxNumberIlluminatedLeds() {
   int max_time_hours = sizeof(Grid::time_hours[0])/sizeof(Grid::time_hours[0][0]);
 
   return max_time_it_is + max_time_minutes + max_time_hours;
+}
+
+// Current of one LED in mA with this color and brightness.
+static double getLedConsumption(const color_t &color, double brightness) {
+  return CONSUMPTION_PER_LED * brightness * (color.r + color.g + color.b) / (3 * 255.0);
+}
+
+/* Factor to dim time and background, so that both together don't overload
+ * the power supply. 1.0 = no need to dim.
+ *
+ * Both are dimmed by the same factor, which keeps their ratio. It always
+ * assumes the longest time, otherwise the brightness would change every
+ * 5 minutes.
+ */
+double Led::getPowerFactor() {
+  const double foreground = getLedConsumption(Config::color_fg, Config::brightness);
+  const double background = getLedConsumption(Config::color_bg, Config::brightness_bg);
+
+  // With a shorter time some of the word LEDs show the background,
+  // so use the larger value for them.
+  const int word_leds = getMaxNumberIlluminatedLeds();
+  const double consumption = word_leds * max(foreground, background) + (NUM_LEDS - word_leds) * background;
+  const double available = max(Config::power_supply - CONSUMPTION_D1_MINI, 0);
+
+  return (consumption <= available) ? 1.0 : available / consumption;
+}
+
+static CRGB dim(const color_t &color, double brightness) {
+  // add 0.5 for rounding, so dark colors don't drop to 0 too early.
+  return CRGB(color.r * brightness + 0.5, color.g * brightness + 0.5, color.b * brightness + 0.5);
+}
+
+CRGB Led::getForeground() {
+  return dim(Config::color_fg, Config::brightness * Led::getPowerFactor());
+}
+
+CRGB Led::getBackground() {
+  return dim(Config::color_bg, Config::brightness_bg * Led::getPowerFactor());
 }
 
 CRGB Led::ids[NUM_LEDS];
