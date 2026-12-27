@@ -4,8 +4,28 @@
 
 CRGB leds[NUM_LEDS];
     
+/* FastLED's NEOPIXEL driver, forced into IRAM.
+ *
+ * With ESP8266 core 3.x the FastLED send routine can end up in flash instead
+ * of IRAM. A flash cache miss while sending the first bits stretches a 0 into
+ * a 1, so the first LED shows a wrong color (too much green).
+ *
+ * "flatten" inlines the send routine into showPixels(), IRAM_ATTR puts it
+ * into IRAM.
+ */
+class LedController : public NEOPIXEL<DATA_PIN> {
+  protected:
+    void showPixels(PixelController<GRB> &pixels) override;
+};
+
+void IRAM_ATTR __attribute__((flatten)) LedController::showPixels(PixelController<GRB> &pixels) {
+  NEOPIXEL<DATA_PIN>::showPixels(pixels);
+}
+
+static LedController ledController;
+
 void setup() {
-  FastLED.addLeds<NEOPIXEL, DATA_PIN>(leds, NUM_LEDS);
+  FastLED.addLeds(&ledController, leds, NUM_LEDS);
   FastLED.setBrightness( 40 );
 
 }
