@@ -56,6 +56,10 @@ void Config::load() {
   Config::power_supply = 500; // default: 500mA (USB 2.0 specification)
   Config::brightness = 0.5;
 
+  if (Config::brightness > Led::getMaxBrightnessPercnt()) {
+    Config::brightness = Led::getMaxBrightnessPercnt();
+  }
+
   Config::automatic_timezone = true;
   Config::timezone = 0;
 
@@ -93,12 +97,13 @@ void Config::load() {
     Config::power_supply = doc["power_supply"].as<int>();
   }
 
-  if(doc["brightness"]) {
+  // use is<...>(), otherwise 0 and false are treated as missing.
+  if(doc["brightness"].is<double>()) {
     Config::brightness =
       (doc["brightness"].as<double>() > Led::getMaxBrightnessPercnt()) ? Led::getMaxBrightnessPercnt() : doc["brightness"].as<double>();
   }
 
-  if (doc["tz_auto"]) {
+  if (doc["tz_auto"].is<bool>()) {
     Config::automatic_timezone = doc["tz_auto"].as<bool>();
   }
 
