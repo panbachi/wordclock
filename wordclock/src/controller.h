@@ -7,6 +7,7 @@ class Controller {
     static void saveColor();    
     static void saveTime();    
     static void saveDnd();    
+    static void startLedTest();
     static void deleteWiFi();
     static void getLogoSvg();
     static void getManifest();

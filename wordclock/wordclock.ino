@@ -49,6 +49,10 @@ void setup() {
 }
 
 void loop() {
-  Time::loop();
+  // Don't let the time overwrite a running LED test.
+  if (!Healthcheck::testLoop()) {
+    Time::loop();
+  }
+
   HttpServer::loop();
 }
