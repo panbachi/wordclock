@@ -18,6 +18,8 @@ void Time::loop() {
   int m = Time::ntpClient.getMinutes();
 
   if(m != Time::minute) {
+    const bool firstRun = Time::minute == -1;
+
     if(m == 0 && h == Time::hour) {
       h = (h + 1) % 24;
     }
@@ -26,7 +28,9 @@ void Time::loop() {
     Time::minute = m;
     Grid::setTime(Time::hour, Time::minute);
 
-    if (Config::automatic_timezone) {
+    // Every 5 minutes is enough to catch a DST change and stays
+    // within the request limits of the free services.
+    if (Config::automatic_timezone && (firstRun || m % 5 == 0)) {
       UtcOffset::updateLocalizedUtcOffset();
       Time::ntpClient.setTimeOffset(Config::timezone);
     }

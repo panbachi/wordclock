@@ -86,6 +86,17 @@
   #define CONSUMPTION_PER_LED 60 // 60mA per LED on full brightness in white.
 #endif
 
+/* Services which return the UTC offset (including DST) for the public IP.
+ * Only http:// is supported. See UtcOffset::parseOffset() for the
+ * supported response formats.
+ */
+#define TZ_SERVICE_IP_API "http://ip-api.com/json/?fields=status,offset"
+#define TZ_SERVICE_IPWHOIS "http://ipwho.is/"
+
+#ifndef TZ_SERVICE_DEFAULT
+  #define TZ_SERVICE_DEFAULT TZ_SERVICE_IP_API
+#endif
+
 /***********************************************
  * CONFIG END
  **********************************************/
@@ -98,6 +109,7 @@ class Config {
     static double brightness;
     static bool automatic_timezone;
     static int timezone;
+    static String timezone_service;
     static bool dnd_active;
     static clock_time_t dnd_start;
     static clock_time_t dnd_end;
