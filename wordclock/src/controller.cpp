@@ -9,6 +9,7 @@
 #include "wifi.h"
 #include "time.h"
 #include "led.h"
+#include "healthcheck.h"
 #include "utcOffset.h"
 
 void Controller::index() {
@@ -76,6 +77,12 @@ void Controller::saveDnd() {
 
   Config::save();
   Grid::setTime(Time::hour, Time::minute);
+
+  HttpServer::web.send(200, "text/html", "");
+}
+
+void Controller::startLedTest() {
+  Healthcheck::startTest();
 
   HttpServer::web.send(200, "text/html", "");
 }
