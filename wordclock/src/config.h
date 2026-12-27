@@ -96,6 +96,7 @@ class Config {
     static color_t color_fg;
     static int power_supply;
     static double brightness;
+    static double brightness_bg;
     static bool automatic_timezone;
     static int timezone;
     static bool dnd_active;

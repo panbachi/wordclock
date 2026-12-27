@@ -24,6 +24,38 @@ String Gui::htmlOption(const String& label, const String& value, const String& s
   return content;
 }
 
+/* Brightness options from 0 % to max: in steps of 1 up to 20 %, in steps of 5
+ * above. max and the saved value are always in the list, otherwise 0 % would
+ * be selected and saving the page would switch the LEDs off.
+ */
+String Gui::brightnessOptions(double store, double max) {
+  const int storePercent = (int) (store * 100 + 0.5);
+  const int maxPercent = (int) (max * 100 + 0.5);
+  String content = "";
+
+  for(int percent = 0; percent <= maxPercent; percent++) {
+    if(percent <= 20 || percent % 5 == 0 || percent == storePercent || percent == maxPercent) {
+      content += Gui::htmlOption(String(percent) + "&percnt;", String(percent / 100.0), String(storePercent / 100.0));
+    }
+  }
+
+  return content;
+}
+
+// Hint if the power supply is too weak for the selected brightness, otherwise empty.
+String Gui::powerHint() {
+  const double factor = Led::getPowerFactor();
+
+  // leave some room for rounding errors.
+  if(factor > 0.99) {
+    return "";
+  }
+
+  return "Das Netzteil reicht dafür nicht aus. Die Uhr dimmt deshalb beides: Uhrzeit auf "
+    + String(Config::brightness * factor * 100, 1) + " %, Hintergrund auf "
+    + String(Config::brightness_bg * factor * 100, 1) + " %.";
+}
+
 String Gui::getTimeForm() {
   String content = "";
 
@@ -189,41 +221,42 @@ String Gui::createNav() {
 String Gui::createScript() {
   String content = "";
 
-  content += "window.onload=function(){var e=function(e){return document.getElementById(e)},n=document.querySelector('nav'),t=n.querySelectorAll('li'),d=document.querySelectorAll('main section'),i=e('save'),a=e('reset_wifi'),o=e('reset_wifi_message'),c='color',l={fg:e('fg'),bg:e('bg'),power_supply:e('power_supply'),brightness:e('brightness'),healthcheck:e('healthcheck'),tzAuto:e('tz_auto'),tz:e('tz'),ntp:e('ntp'),dndActive:e('dnd_active'),dndSH:e('dnd_s_h'),dndSM:e('dnd_s_m'),dndEH:e('dnd_e_h'),dndEM:e('dnd_e_m')};t.forEach((function(n){n.onclick=function(n){if('li'==n.currentTarget.tagName.toLowerCase()&&n.currentTarget.hasAttribute('name')){c=n.currentTarget.getAttribute('name');for(var a=0;a<t.length;a++)t[a].classList.remove('active');for(n.currentTarget.classList.add('active'),a=0;a<d.length;a++)d[a].classList.remove('active');i.style.display='wifi'==c?'none':'inline-block',e(c).classList.add('active')}}})),i.onclick=function(e){var n={},t='/api/'+c;if('color'==c)n.fg=l.fg.value,n.bg=l.bg.value,n.power_supply=l.power_supply.value,n.brightness=l.brightness.value,n.healthcheck=l.healthcheck.value;else if('time'==c)n.tz_auto=l.tzAuto.value,n.tz=l.tz.value,n.ntp=l.ntp.value;else{if('dnd'!=c)return;n.dnd_active=l.dndActive.value,n.dnd_start_hour=l.dndSH.value,n.dnd_start_minute=l.dndSM.value,n.dnd_end_hour=l.dndEH.value,n.dnd_end_minute=l.dndEM.value}fetch(t,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(n)}).then((function(e){}))},a.onclick=function(e){fetch('/api/wifi',{method:'DELETE',headers:{'Content-Type':'application/json'},body:''}).then((function(e){})),n.classList.add('disabled'),a.style.display='none',o.style.display='block'}};";
+  content += "window.onload=function(){var e=function(e){return document.getElementById(e)},n=document.querySelector('nav'),t=n.querySelectorAll('li'),d=document.querySelectorAll('main section'),i=e('save'),a=e('reset_wifi'),o=e('reset_wifi_message'),c='color',l={fg:e('fg'),bg:e('bg'),power_supply:e('power_supply'),powerHint:e('power_hint'),brightness:e('brightness'),brightnessBg:e('brightness_bg'),healthcheck:e('healthcheck'),tzAuto:e('tz_auto'),tz:e('tz'),ntp:e('ntp'),dndActive:e('dnd_active'),dndSH:e('dnd_s_h'),dndSM:e('dnd_s_m'),dndEH:e('dnd_e_h'),dndEM:e('dnd_e_m')};t.forEach((function(n){n.onclick=function(n){if('li'==n.currentTarget.tagName.toLowerCase()&&n.currentTarget.hasAttribute('name')){c=n.currentTarget.getAttribute('name');for(var a=0;a<t.length;a++)t[a].classList.remove('active');for(n.currentTarget.classList.add('active'),a=0;a<d.length;a++)d[a].classList.remove('active');i.style.display='wifi'==c?'none':'inline-block',e(c).classList.add('active')}}})),i.onclick=function(e){var n={},t='/api/'+c;if('color'==c)n.fg=l.fg.value,n.bg=l.bg.value,n.power_supply=l.power_supply.value,n.brightness=l.brightness.value,n.brightness_bg=l.brightnessBg.value,n.healthcheck=l.healthcheck.value;else if('time'==c)n.tz_auto=l.tzAuto.value,n.tz=l.tz.value,n.ntp=l.ntp.value;else{if('dnd'!=c)return;n.dnd_active=l.dndActive.value,n.dnd_start_hour=l.dndSH.value,n.dnd_start_minute=l.dndSM.value,n.dnd_end_hour=l.dndEH.value,n.dnd_end_minute=l.dndEM.value}fetch(t,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(n)}).then((function(e){return e.text()})).then((function(e){'/api/color'==t&&(l.powerHint.textContent=e)}))},a.onclick=function(e){fetch('/api/wifi',{method:'DELETE',headers:{'Content-Type':'application/json'},body:''}).then((function(e){})),n.classList.add('disabled'),a.style.display='none',o.style.display='block'}};";
 
   return content;
 }
 
-String Gui::createContent() {
+String Gui::createColorSection() {
   String content = "";
-
-  content += "<main>";
 
   content += "<section id=\"color\" class=\"active\">";
   content += "<div><label>Vordergrundfarbe</label><input id=\"fg\" value=\"#" + Color::rgbToHex(Config::color_fg) + "\" type=\"color\"></div>";
   content += "<div><label>Hintergrundfarbe</label><input id=\"bg\" value=\"#" + Color::rgbToHex(Config::color_bg) + "\" type=\"color\"></div>";
   content += "<div><label>Stromversorgung in mA</label><input id=\"power_supply\" type=\"number\" min=0 step=\"100\" value=\"" + String(Config::power_supply) + "\"></div>";
   content += "<div>";
-  content += "<label>Helligkeit</label>";
+  content += "<label>Helligkeit der Uhrzeit</label>";
   content += "<select id=\"brightness\">";
-
-  for (double brightness_percnt = 0.0; brightness_percnt < Led::getMaxBrightnessPercnt(); brightness_percnt+=0.05) {
-    String label = String((int) (brightness_percnt * 100 + 0.5)) + "&percnt;"; // adding 0.5 for rounding.
-    content += Gui::htmlOption(label, String(brightness_percnt), String(Config::brightness));
-  }
-  if (Led::getMaxBrightnessPercnt() < 1.0) { // show maximum brightness percentage between the 5% steps.
-    String label = String((int) (Led::getMaxBrightnessPercnt() * 100 + 0.5)) + "&percnt;";
-    content += Gui::htmlOption(label, String(Led::getMaxBrightnessPercnt()), String(Config::brightness));
-  }
-
+  content += Gui::brightnessOptions(Config::brightness, Led::getMaxBrightnessPercnt());
   content += "</select>";
+  content += "</div>";
+  content += "<div>";
+  content += "<label>Helligkeit des Hintergrunds</label>";
+  content += "<select id=\"brightness_bg\">";
+  content += Gui::brightnessOptions(Config::brightness_bg, 1.0);
+  content += "</select>";
+  content += "</div>";
+  content += "<div id=\"power_hint\">" + Gui::powerHint() + "</div>";
   content += "<div><label>LED check bei Start durchführen</label><select id=\"healthcheck\">";
   content += Gui::htmlOption("Inaktiv", String(0), String(Config::healthcheck));
   content += Gui::htmlOption("Aktiv", String(1), String(Config::healthcheck));
   content += "</select></div>";
-
-  content += "</div>";
   content += "</section>";
+
+  return content;
+}
+
+String Gui::createTimeSection() {
+  String content = "";
 
   content += "<section id=\"time\">";
   content += "<div><label>Automatische Zeitzone</label><select id=\"tz_auto\">";
@@ -250,6 +283,12 @@ String Gui::createContent() {
   content += "</select></div>";
   content += "<div><label>NTP-Server</label><input id=\"ntp\" type=\"text\" value=\"" + Config::ntp + "\"></div>";
   content += "</section>";
+
+  return content;
+}
+
+String Gui::createDndSection() {
+  String content = "";
 
   content += "<section id=\"dnd\">";
   content += "<div><label>Nachtmodus</label><select id=\"dnd_active\">";
@@ -285,11 +324,16 @@ String Gui::createContent() {
   content += "</select></div></div>";
   content += "</section>";
 
+  return content;
+}
+
+String Gui::createWifiSection() {
+  String content = "";
+
   content += "<section id=\"wifi\">";
   content += "<button id=\"reset_wifi\" type=\"submit\">WiFi Einstellungen zurücksetzen</button>";
   content += "<div id=\"reset_wifi_message\">Die WiFi Einstellungen wurden zurückgesetzt. Es besteht keine Verbindung mehr zu der WordClock. Um die WordClock weiterhin zu verwenden muss das WiFi erneut eingerichtet werden.</div>";
   content += "</section>";
-  content += "</main>";
 
   return content;
 }
@@ -304,32 +348,33 @@ String Gui::createFooter() {
   return content;
 }
 
+/* Creates the page and passes it to send in parts.
+ *
+ * The whole page in a single String does not reliably fit into the free
+ * memory. String does not report that, it just drops parts of the page.
+ */
+void Gui::index(void (*send)(const String& part)) {
+  String head = "";
 
-String Gui::index() {
-  String content = "";
+  head += "<!DOCTYPE html><html><head>";
+  head += "<meta charset=\"utf-8\">";
+  head += "<link rel=\"manifest\" href=\"/manifest.json\">";
+  head += "<link rel=\"icon\" type=\"image/svg+xml\" href=\"logo.svg\" sizes=\"any\">";
+  head += "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">";
+  head += "<style>";
 
-  //HttpServer::change();
-
-  content += "<!DOCTYPE html><html><head>";
-  content += "<meta charset=\"utf-8\">";
-  content += "<link rel=\"manifest\" href=\"/manifest.json\">";
-  content += "<link rel=\"icon\" type=\"image/svg+xml\" href=\"logo.svg\" sizes=\"any\">";
-  content += "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">";
-  content += "<style>";
-  content += Gui::createStyleSheet();
-  content += "</style>";
-  content += "<script>";
-  content += Gui::createScript();
-  content += "</script>";
-  content += "</head>";
-  content += "<body>";
-
-  content += "<div id=\"c\">";
-  content += Gui::createNav();
-  content += Gui::createContent();
-  content += Gui::createFooter();
-  content += "</div>";
-  content += "</body></html>";
-
-  return content;
+  send(head);
+  send(Gui::createStyleSheet());
+  send("</style><script>");
+  send(Gui::createScript());
+  send("</script></head><body><div id=\"c\">");
+  send(Gui::createNav());
+  send("<main>");
+  send(Gui::createColorSection());
+  send(Gui::createTimeSection());
+  send(Gui::createDndSection());
+  send(Gui::createWifiSection());
+  send("</main>");
+  send(Gui::createFooter());
+  send("</div></body></html>");
 }

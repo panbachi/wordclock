@@ -29,6 +29,7 @@ void Config::save() {
   doc["color_fg_b"] = Config::color_fg.b;
   doc["power_supply"] = Config::power_supply;
   doc["brightness"] = Config::brightness;
+  doc["brightness_bg"] = Config::brightness_bg;
   doc["tz_auto"] = Config::automatic_timezone;
   doc["timezone"] = Config::timezone;
   doc["dnd_active"] = Config::dnd_active;
@@ -55,6 +56,7 @@ void Config::load() {
 
   Config::power_supply = 500; // default: 500mA (USB 2.0 specification)
   Config::brightness = 0.5;
+  Config::brightness_bg = Config::brightness * 0.2;
 
   Config::automatic_timezone = true;
   Config::timezone = 0;
@@ -98,6 +100,13 @@ void Config::load() {
       (doc["brightness"].as<double>() > Led::getMaxBrightnessPercnt()) ? Led::getMaxBrightnessPercnt() : doc["brightness"].as<double>();
   }
 
+  if(doc["brightness_bg"].is<double>()) {
+    Config::brightness_bg = constrain(doc["brightness_bg"].as<double>(), 0.0, 1.0);
+  } else {
+    // Saved by an older version, which always used 20 % of the brightness.
+    Config::brightness_bg = Config::brightness * 0.2;
+  }
+
   if (doc["tz_auto"]) {
     Config::automatic_timezone = doc["tz_auto"].as<bool>();
   }
@@ -133,6 +142,7 @@ color_t Config::color_bg{};
 color_t Config::color_fg{};
 int Config::power_supply{};
 double Config::brightness{};
+double Config::brightness_bg{};
 bool Config::automatic_timezone{};
 int Config::timezone{};
 bool Config::dnd_active{};

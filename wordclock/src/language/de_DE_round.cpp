@@ -45,17 +45,20 @@ void Grid_de_DE_round::setTime(int hour, int minute) {
   minute = minute / 5;
   hour = hour % 12;
 
+  const CRGB foreground = Led::getForeground();
+  const CRGB background = Led::getBackground();
+
   for(int i = 0; i < NUM_LEDS; i++) {
-	Led::ids[i].setRGB(Config::color_bg.r * 0.2, Config::color_bg.g * 0.2, Config::color_bg.b * 0.2);
+	Led::ids[i] = background;
   }
 
   for(int i = 0; i < 5; i++) {
-	Led::ids[Led::getLedId(Grid_de_DE_round::time_it_is[i])].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+	Led::ids[Led::getLedId(Grid_de_DE_round::time_it_is[i])] = foreground;
   }
 
   for(int m = 0; m < 12; m++) {
 	if(Grid_de_DE_round::time_minutes[minute][m] >= 0) {
-	  Led::ids[Led::getLedId(Grid_de_DE_round::time_minutes[minute][m])].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+	  Led::ids[Led::getLedId(Grid_de_DE_round::time_minutes[minute][m])] = foreground;
 	}
   }
 
@@ -65,7 +68,7 @@ void Grid_de_DE_round::setTime(int hour, int minute) {
 
   for(int h = 0; h < hourLimit; h++) {
     if(Grid_de_DE_round::time_hours[hour][h] >= 0) {
-      Led::ids[Led::getLedId(Grid_de_DE_round::time_hours[hour][h])].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[Led::getLedId(Grid_de_DE_round::time_hours[hour][h])] = foreground;
     }
   }
 
@@ -81,26 +84,26 @@ void Grid_de_DE_round::setTime(int hour, int minute) {
   switch(minuteDifference)
   { 
     case -2:
-      Led::ids[singleMinutesFirstLED].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
-      Led::ids[singleMinutesFirstLED + 1].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[singleMinutesFirstLED] = foreground;
+      Led::ids[singleMinutesFirstLED + 1] = foreground;
       break;
     case -1:
-      Led::ids[singleMinutesFirstLED + 1].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[singleMinutesFirstLED + 1] = foreground;
       break;
     case 0:
-      Led::ids[singleMinutesFirstLED + 2].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[singleMinutesFirstLED + 2] = foreground;
       break;
     case 1:
-      Led::ids[singleMinutesFirstLED + 3].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[singleMinutesFirstLED + 3] = foreground;
       break;
     case +2:
-      Led::ids[singleMinutesFirstLED + 3].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
-      Led::ids[singleMinutesFirstLED + 4].setRGB(Config::color_fg.r, Config::color_fg.g, Config::color_fg.b);
+      Led::ids[singleMinutesFirstLED + 3] = foreground;
+      Led::ids[singleMinutesFirstLED + 4] = foreground;
       break;
     default:
       break;
   }
-  FastLED.setBrightness(Config::brightness * 255);
+  FastLED.setBrightness(255); // the colors are already dimmed
   FastLED.show();
 }
 

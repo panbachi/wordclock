@@ -13,6 +13,11 @@ class Led {
     static void setup();
     static double getMaxBrightnessPercnt();
     static int getMaxNumberIlluminatedLeds();
+    // Below 1.0 if the power supply can't deliver enough for time and background together.
+    static double getPowerFactor();
+    // Colors of the time and the background, already dimmed.
+    static CRGB getForeground();
+    static CRGB getBackground();
 };
 
 #endif
