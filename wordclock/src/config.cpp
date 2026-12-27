@@ -31,6 +31,7 @@ void Config::save() {
   doc["brightness"] = Config::brightness;
   doc["tz_auto"] = Config::automatic_timezone;
   doc["timezone"] = Config::timezone;
+  doc["tz_service"] = Config::timezone_service;
   doc["dnd_active"] = Config::dnd_active;
   doc["dnd_start_hour"] = Config::dnd_start.hour;
   doc["dnd_start_minute"] = Config::dnd_start.minute;
@@ -58,6 +59,7 @@ void Config::load() {
 
   Config::automatic_timezone = true;
   Config::timezone = 0;
+  Config::timezone_service = TZ_SERVICE_DEFAULT;
 
   Config::dnd_active = false;
   Config::dnd_start.hour = -1;
@@ -105,6 +107,10 @@ void Config::load() {
   // load the last known timezone in any case.
   Config::timezone = doc["timezone"].as<int>();
 
+  if (doc["tz_service"]) {
+    Config::timezone_service = doc["tz_service"].as<String>();
+  }
+
   if (Config::automatic_timezone) {
     UtcOffset::updateLocalizedUtcOffset();
   }
@@ -135,6 +141,7 @@ int Config::power_supply{};
 double Config::brightness{};
 bool Config::automatic_timezone{};
 int Config::timezone{};
+String Config::timezone_service{};
 bool Config::dnd_active{};
 clock_time_t Config::dnd_start{};
 clock_time_t Config::dnd_end{};

@@ -49,11 +49,18 @@ void Controller::saveTime() {
   // store the last known value anyway.
   Config::timezone = doc["tz"].as<int>();
 
-  if (Config::automatic_timezone) {
-    UtcOffset::updateLocalizedUtcOffset();
+  Config::timezone_service = doc["tz_service"].as<String>();
+  Config::timezone_service.trim();
+
+  if (Config::timezone_service.length() == 0) {
+    Config::timezone_service = TZ_SERVICE_DEFAULT;
   }
 
   Config::ntp = doc["ntp"].as<String>();
+
+  if (Config::automatic_timezone) {
+    UtcOffset::updateLocalizedUtcOffset();
+  }
 
   Config::save();
   Grid::setTime(Time::hour, Time::minute);
